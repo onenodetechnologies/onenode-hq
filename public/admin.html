@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One Node HQ</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#111827;--ink2:#6b7280;--line:#e5e7eb;--up:#15803d;--upbg:#dcfce7;--down:#b91c1c;--downbg:#fee2e2;--warn:#a16207;--warnbg:#fef9c3;--acc:#0f766e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--card:#111c2e;--ink:#e5e7eb;--ink2:#94a3b8;--line:#1f2d45;--upbg:#052e16;--downbg:#450a0a;--warnbg:#422006;--up:#4ade80;--down:#f87171;--warn:#facc15}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:2}
+header b{font-size:18px}header .sp{flex:1}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{max-width:1180px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h3{margin:0;font-size:16px}.muted{color:var(--ink2);font-size:13px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px}
+.up{background:var(--upbg);color:var(--up)}.down{background:var(--downbg);color:var(--down)}.unk{background:var(--warnbg);color:var(--warn)}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0}
+.row b{font-variant-numeric:tabular-nums}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px}
+.card.sel{outline:2px solid var(--acc)}
+h2{font-size:17px;margin:24px 0 10px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+svg{width:100%;height:auto;display:block}
+#login{max-width:360px;margin:12vh auto;padding:0 16px}#login input{width:100%;font:inherit;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:10px 0}
+.err{color:var(--down);font-size:14px}.hide{display:none}
+.scroll{overflow-x:auto}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;max-width:1180px;margin:0 auto;padding:12px 16px 0}
+nav.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.bar .sp{flex:1}
+.big{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px}
+.banner{border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px;font-weight:600}
+.banner.red{background:var(--downbg);color:var(--down)}.banner.amber{background:var(--warnbg);color:var(--warn)}.banner.green{background:var(--upbg);color:var(--up)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td .acts{display:flex;gap:4px;flex-wrap:wrap}td .acts button{padding:4px 8px;font-size:13px}
+tr.paused td{opacity:.55}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:18px;width:min(520px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog label{display:block;font-size:13px;color:var(--ink2);margin-top:8px}
+dialog input,dialog select,dialog textarea,.inp{width:100%;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+pre.msg{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:10px;font:13px/1.45 ui-monospace,monospace}
+</style>
+</head>
+<body>
+<div id="login" class="hide"><h1>One Node HQ</h1><p class="muted">Super admin sign-in</p>
+ <input id="pw" type="password" placeholder="Admin password" autocomplete="current-password">
+ <button class="pri" id="go" style="width:100%">Sign in</button><p class="err" id="lerr"></p></div>
+<div id="app" class="hide">
+<header><b>One Node HQ</b><span class="muted" id="when"></span><span class="sp"></span>
+ <button id="now">Check now</button><button id="out">Sign out</button></header>
+<nav class="tabs" id="tabs"><button data-tab="mon">Monitoring</button><button data-tab="money">Money</button><button data-tab="spend">Spending</button><button data-tab="inc">Income</button><button data-tab="keys">Keys &amp; integrations</button></nav>
+<main>
+<section id="t-mon">
+ <div class="muted" id="note" style="margin-bottom:10px"></div>
+ <div class="grid" id="cards"></div>
+ <h2 id="ch-title">Last 24 hours</h2>
+ <div class="card"><div style="display:flex;gap:6px;margin-bottom:8px"><button data-d="1">24 h</button><button data-d="7">7 days</button><button data-d="30">30 days</button></div>
+  <div class="muted">Response time (ms) · red bars = hours with failed checks</div><div id="chart"></div></div>
+ <h2>Incidents</h2>
+ <div class="card scroll"><table><thead><tr><th>App</th><th>Went down</th><th>Back up</th><th>How long</th><th>Reason</th></tr></thead><tbody id="inc"></tbody></table></div>
+</section>
+
+<section id="t-money" class="hide">
+ <div id="mbanner"></div>
+ <div class="grid" id="mcards"></div>
+ <h2>Settings</h2>
+ <div class="card"><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">
+  <div><label class="muted" for="s-budget">Monthly spending budget (₹)</label><input class="inp" id="s-budget" inputmode="decimal" placeholder="e.g. 5000"></div>
+  <div><label class="muted" for="s-cash">Cash in bank now (₹), for runway</label><input class="inp" id="s-cash" inputmode="decimal" placeholder="e.g. 50000"></div>
+  <div style="display:flex;align-items:flex-end"><button class="pri" id="s-save">Save settings</button></div></div>
+  <p class="err" id="s-err"></p></div>
+ <h2>Renewals expected this month</h2>
+ <div class="card scroll"><table><thead><tr><th>Shop</th><th>Plan</th><th>Renewal due</th><th class="num">Amount</th></tr></thead><tbody id="renew"></tbody></table></div>
+ <h2>Month by month (last 12 months)</h2>
+ <div class="bar"><span class="muted">Income is before GST. Spending is what was actually paid.</span><span class="sp"></span><button data-csv="income">Income CSV</button><button data-csv="spending">Spending CSV</button></div>
+ <div class="card scroll"><table><thead><tr><th>Month</th><th class="num">Income</th><th class="num">GST</th><th class="num">Spending</th><th class="num">Profit</th></tr></thead><tbody id="months"></tbody></table></div>
+</section>
+
+<section id="t-spend" class="hide">
+ <div id="sbanner"></div>
+ <div class="bar"><button class="pri" id="add-exp">+ Add expense</button><button id="dig-prev">Preview reminder</button><button id="dig-send">Send reminder now</button><span class="sp"></span><button data-csv="spending">Spending CSV</button></div>
+ <div class="card scroll"><table><thead><tr><th>Expense</th><th class="num">Amount</th><th>Repeats</th><th>Next due</th><th>Vendor · paid from</th><th></th></tr></thead><tbody id="exps"></tbody></table></div>
+ <p class="muted">Red = overdue, amber = due within 7 days. A Telegram reminder goes out once a day from 9 am when something is due.</p>
+ <h2>Recent payments</h2>
+ <div class="card scroll"><table><thead><tr><th>Paid on</th><th>Expense</th><th>Category</th><th class="num">Amount</th><th>Reference</th></tr></thead><tbody id="pays"></tbody></table></div>
+</section>
+
+<section id="t-inc" class="hide">
+ <div class="bar"><button class="pri" id="add-inc">+ Add income</button><label class="muted" for="imonth">Month</label><input type="month" id="imonth" class="inp" style="width:auto"><button id="iall">All</button><span class="sp"></span><button data-csv="income">Income CSV</button></div>
+ <div class="muted" id="itot" style="margin-bottom:8px"></div>
+ <div class="card scroll"><table><thead><tr><th>Date</th><th>Shop</th><th>Plan · period</th><th class="num">Amount</th><th class="num">GST</th><th>Mode</th><th>Invoice</th><th></th></tr></thead><tbody id="incs"></tbody></table></div>
+</section>
+
+<section id="t-keys" class="hide">
+ <div class="banner red">🔒 Never paste a real key here. Keys live only as Cloudflare secrets. Write down WHERE each one lives, e.g. "Cloudflare secret TELEGRAM_BOT_TOKEN on onenode-hq".</div>
+ <div class="bar"><button class="pri" id="add-key">+ Add integration</button></div>
+ <div class="card scroll"><table><thead><tr><th>Name · provider</th><th>Purpose · app</th><th>Where the secret lives</th><th>Owner</th><th class="num">₹/month</th><th>Renewal</th><th>Status</th><th></th></tr></thead><tbody id="keys"></tbody></table></div>
+ <p class="muted">Renewal dates go into the same daily Telegram reminder as bills.</p>
+</section>
+</main></div>
+<dialog id="dlg"><form id="dform"></form></dialog>
+<script>
+const $=id=>document.getElementById(id);
+let TOK="";try{TOK=localStorage.getItem("hq_tok")||""}catch(e){}
+let SEL=null,DAYS=1,APPS=[];
+const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const t=iso=>iso?new Date(iso).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"—";
+const inr=v=>v==null?"—":"₹"+Math.round(v).toLocaleString("en-IN");
+async function api(p,b,m){const r=await fetch(p,{method:m||(b?"POST":"GET"),headers:{"content-type":"application/json",authorization:"Bearer "+TOK},body:b?JSON.stringify(b):undefined});
+ const j=await r.json().catch(()=>({}));if(r.status===401){show(false);throw new Error("signin")}if(!r.ok)throw new Error(j.error||r.status);return j}
+function show(on){$("login").classList.toggle("hide",on);$("app").classList.toggle("hide",!on)}
+$("go").onclick=async()=>{$("lerr").textContent="";const r=await fetch("/api/admin/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:$("pw").value})});
+ const j=await r.json();if(!r.ok){$("lerr").textContent=j.error;return}TOK=j.token;try{localStorage.setItem("hq_tok",TOK)}catch(e){}show(true);tab(TAB)};
+$("pw").onkeydown=e=>{if(e.key==="Enter")$("go").click()};
+$("out").onclick=async()=>{try{await api("/api/admin/logout",{})}catch(e){}TOK="";try{localStorage.removeItem("hq_tok")}catch(e){}show(false)};
+$("now").onclick=async()=>{$("now").disabled=true;$("now").textContent="Checking…";try{await api("/api/admin/check-now",{})}finally{$("now").disabled=false;$("now").textContent="Check now"}load()};
+document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{DAYS=+b.dataset.d;chart()});
+function card(a){const l=a.last,st=!l?"unk":a.down_since?"down":l.ok?"up":"unk",lab=!l?"Not checked yet":a.down_since?"DOWN":l.ok?"Up":"Failing";
+ const u=k=>a.uptime[k]?a.uptime[k].pct+"%":"—",m=a.metrics||{};
+ return `<div class="card${SEL===a.id?" sel":""}" data-app="${a.id}" style="cursor:pointer"><div class="top"><div><h3>${E(a.name)}</h3><div class="muted">${E(a.host)} · ${E(a.url.replace(/^https?:\/\//,""))}</div></div><span class="pill ${st}">${lab}</span></div>
+ ${a.down_since?`<div class="err">Down since ${t(a.down_since)}: ${E(a.down_reason)}</div>`:""}
+ <div class="row"><span>Response time</span><b>${l&&l.ms!=null?l.ms+" ms":"—"}</b></div>
+ <div class="row"><span>Uptime 24 h / 7 d / 30 d</span><b>${u("d1")} / ${u("d7")} / ${u("d30")}</b></div>
+ <div class="row"><span>Database</span><b>${m.db_ok==null?"—":m.db_ok?"OK"+(m.db_ms!=null?" · "+m.db_ms+" ms":""):"Problem"}</b></div>
+ <div class="row"><span>Bills today</span><b>${m.bills_today??"—"}${m.sales_today!=null?" · "+inr(m.sales_today):""}</b></div>
+ <div class="row"><span>Version / deploy</span><b>${E(m.version||m.commit||"—").slice(0,12)}${m.deployed_at?" · "+t(m.deployed_at):""}</b></div>
+ ${a.token_set?"":`<div class="muted" style="margin-top:6px">⚠ ${E(a.id.toUpperCase())} health token not set: only up/down is checked.</div>`}
+ <div class="muted" style="margin-top:6px">Last check ${t(l&&l.at)}</div></div>`}
+async function load(){try{const d=await api("/api/admin/apps");APPS=d.apps;if(!SEL&&APPS.length)SEL=APPS[0].id;
+ $("cards").innerHTML=APPS.map(card).join("");document.querySelectorAll("[data-app]").forEach(c=>c.onclick=()=>{SEL=c.dataset.app;load()});
+ const down=APPS.filter(a=>a.down_since).length;$("when").textContent="updated "+t(d.now);
+ $("note").textContent=down?`${down} app(s) down`:"All checked apps are up or waiting for their first check. Checks run every 5 minutes.";
+ const i=await api("/api/admin/incidents"),nm=Object.fromEntries(APPS.map(a=>[a.id,a.name]));
+ $("inc").innerHTML=i.incidents.length?i.incidents.map(x=>`<tr><td>${E(nm[x.app]||x.app)}</td><td>${t(x.started_at)}</td><td>${x.ended_at?t(x.ended_at):"<b class='err'>still down</b>"}</td><td>${Math.round(((x.ended_at?Date.parse(x.ended_at):Date.now())-Date.parse(x.started_at))/60000)} min</td><td>${E(x.reason)}</td></tr>`).join(""):`<tr><td colspan="5" class="muted">No incidents. 🎉</td></tr>`;
+ chart()}catch(e){if(e.message!=="signin")$("note").textContent="Could not load: "+e.message}}
+async function chart(){if(!SEL)return;const d=await api(`/api/admin/history?app=${SEL}&days=${DAYS}`);const nm=(APPS.find(a=>a.id===SEL)||{}).name||SEL;
+ $("ch-title").textContent=`${nm} · last ${DAYS===1?"24 hours":DAYS+" days"}`;const h=d.hours;
+ if(!h.length){$("chart").innerHTML='<p class="muted">No checks yet.</p>';return}
+ const W=900,H=200,P=30,mx=Math.max(100,...h.map(x=>x.ms||0)),bw=(W-P)/h.length;
+ const bars=h.map((x,i)=>{const bh=Math.max(1,(x.ms||0)/mx*(H-30)),bad=x.up<x.n;return `<rect x="${P+i*bw+1}" y="${H-20-bh}" width="${Math.max(1,bw-2)}" height="${bh}" rx="2" fill="${bad?"var(--down)":"var(--acc)"}"><title>${x.hour}:00 · ${x.ms} ms · ${x.up}/${x.n} up</title></rect>`}).join("");
+ $("chart").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Response time chart"><text x="0" y="12" font-size="11" fill="currentColor" opacity=".6">${mx} ms</text><line x1="${P}" y1="${H-20}" x2="${W}" y2="${H-20}" stroke="currentColor" opacity=".2"/>${bars}<text x="${P}" y="${H-4}" font-size="11" fill="currentColor" opacity=".6">${h[0].hour.slice(5).replace("T"," ")}:00</text><text x="${W}" y="${H-4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">${h[h.length-1].hour.slice(5).replace("T"," ")}:00</text></svg>`}
+
+/* ---------------- money, spending, income, keys */
+let TAB="mon";const LOADERS={mon:load,money:loadMoney,spend:loadSpend,inc:loadInc,keys:loadKeys};
+function tab(k){if(!LOADERS[k])k="mon";TAB=k;document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===k));
+ for(const x in LOADERS)$("t-"+x).classList.toggle("hide",x!==k);$("now").classList.toggle("hide",k!=="mon");try{history.replaceState(null,"","#"+k)}catch(e){}LOADERS[k]()}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+const rs=v=>v==null?"—":(v<0?"-":"")+"₹"+Math.abs(v).toLocaleString("en-IN",{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
+const d8=iso=>iso?new Date(iso+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"—";
+const OPT={category:["hosting","domain","sim","api","salary","marketing","other"],frequency:["monthly","yearly","once"],mode:["upi","cash","bank","card"],status:["active","trial","paused","cancelled"]};
+const FORMS={
+ expense:{t:"expense",u:"/api/admin/expenses",f:[["name","Name *"],["category","Category","sel"],["amount","Amount (₹) *","money"],["frequency","Repeats","sel"],["next_due","Next due date *","date"],["vendor","Vendor"],["paid_from","Paid from (card / account / UPI)"],["notes","Notes","area"]]},
+ pay:{t:"payment",f:[["amount","Amount paid (₹)","money"],["paid_on","Paid on","date"],["reference","Reference (UPI ref / txn id)"]]},
+ income:{t:"income",u:"/api/admin/income",f:[["date","Date received *","date"],["source","Shop name *"],["shop_id","Shop ID"],["plan","Plan"],["amount","Amount before GST (₹) *","money"],["gst_amount","GST (₹)","money"],["invoice_no","Invoice no"],["mode","Mode","sel"],["period_from","Period from (subscriptions)","date"],["period_to","Period to","date"],["notes","Notes","area"]]},
+ integration:{t:"integration",u:"/api/admin/integrations",f:[["name","Name *"],["provider","Provider"],["purpose","Purpose"],["app","Which app uses it"],["secret_location","Where the secret lives (NOT the key)"],["owner","Owner"],["monthly_cost","Monthly cost (₹)","money"],["renewal_date","Renewal date","date"],["status","Status","sel"],["notes","Notes","area"]]}};
+function openForm(kind,row,url,after,title){const F=FORMS[kind],v=row||{},f=$("dform");
+ f.innerHTML=`<h3 style="margin:0 0 4px">${E(title||(row&&row.id?"Edit ":"Add ")+F.t)}</h3>`+(kind==="integration"?`<div class="banner red" style="margin:6px 0">Never paste a real key here. Keys live only as Cloudflare secrets.</div>`:"")+
+ F.f.map(([k,l,ty])=>{const val=v[k]==null?"":v[k];return `<label for="f-${k}">${E(l)}</label>`+(ty==="sel"?`<select id="f-${k}" name="${k}">${OPT[k].map(o=>`<option${o===val?" selected":""}>${o}</option>`).join("")}</select>`:ty==="area"?`<textarea id="f-${k}" name="${k}" rows="2">${E(val)}</textarea>`:`<input id="f-${k}" name="${k}" type="${ty==="date"?"date":"text"}"${ty==="money"?' inputmode="decimal"':""} value="${E(val)}">`)}).join("")+
+ `<p class="err" id="ferr"></p><div class="acts"><button type="button" id="fcancel">Cancel</button><button class="pri" type="submit">Save</button></div>`;
+ $("fcancel").onclick=()=>$("dlg").close();
+ f.onsubmit=async e=>{e.preventDefault();const b={};F.f.forEach(([k])=>b[k]=f.elements[k].value);try{await api(url||(row&&row.id?F.u+"/"+row.id:F.u),b);$("dlg").close();after()}catch(x){$("ferr").textContent=x.message}};
+ $("dlg").showModal()}
+async function csvDl(kind){try{const r=await fetch(`/api/admin/${kind}.csv`,{headers:{authorization:"Bearer "+TOK}});if(!r.ok)throw new Error(r.status);
+ const a=document.createElement("a");a.href=URL.createObjectURL(await r.blob());a.download=`onenode-${kind}-${new Date().toISOString().slice(0,10)}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(e){alert("Download failed: "+e.message)}}
+document.querySelectorAll("[data-csv]").forEach(b=>b.onclick=()=>csvDl(b.dataset.csv));
+function mcard(label,val,sub,cls){return `<div class="card"><div class="muted">${E(label)}</div><div class="big"${cls?` style="color:var(--${cls})"`:""}>${val}</div>${sub?`<div class="muted">${sub}</div>`:""}</div>`}
+async function loadMoney(){try{const m=await api("/api/admin/money/summary");
+ const bs=m.budget_status,bud=m.budget_monthly;
+ $("mbanner").innerHTML=(bs==="over"?`<div class="banner red">Over budget: spent ${rs(m.spending)} of ${rs(bud)} this month.</div>`:bs==="will_exceed"?`<div class="banner amber">Heading over budget: ${rs(m.spending)} paid + ${rs(m.still_to_pay)} still due = ${rs(m.committed)} of ${rs(bud)}.</div>`:"")+
+  (m.overdue_bills?`<div class="banner red">${m.overdue_bills} bill(s) overdue. See Spending.</div>`:"");
+ const run=m.runway_months==null?"—":m.runway_months==="profitable"?"Not burning":m.runway_months+" months";
+ $("mcards").innerHTML=mcard("Income this month",rs(m.income),"+ "+rs(m.gst)+" GST collected")+mcard("Spending this month",rs(m.spending),bud!=null?`budget ${rs(bud)} · ${rs(m.still_to_pay)} still due`:`${rs(m.still_to_pay)} still due · no budget set`,bs==="over"?"down":"")+
+  mcard("Profit this month",rs(m.profit),"income − spending",m.profit<0?"down":"up")+mcard("MRR estimate",rs(m.mrr),"ARR "+rs(m.arr)+" · yearly plans ÷ 12")+
+  mcard("Collected vs expected",`${rs(m.collected)} <span class="muted">/ ${rs(m.expected)}</span>`,`${m.renewals_pending.length} renewal(s) still to collect`)+
+  mcard("Cash runway",run,m.cash_in_bank==null?"enter cash in bank below":`cash ${rs(m.cash_in_bank)} · running cost ${rs(m.monthly_cost)}/mo − MRR`);
+ $("renew").innerHTML=m.renewals_pending.length?m.renewals_pending.map(r=>`<tr><td>${E(r.source)}</td><td>${E(r.plan||"—")}</td><td${r.overdue?' class="err"':""}>${d8(r.renewal_due)}</td><td class="num">${rs(r.amount)}</td></tr>`).join(""):`<tr><td colspan="4" class="muted">Nothing waiting. Renewals show here from each shop's subscription period.</td></tr>`;
+ $("months").innerHTML=m.months.map(r=>`<tr><td>${new Date(r.month+"-01T00:00:00").toLocaleDateString("en-IN",{month:"short",year:"numeric"})}</td><td class="num">${rs(r.income)}</td><td class="num">${rs(r.gst)}</td><td class="num">${rs(r.spending)}</td><td class="num"${r.profit<0?' style="color:var(--down)"':""}>${rs(r.profit)}</td></tr>`).join("");
+ const st=await api("/api/admin/money/settings");$("s-budget").value=st.budget_monthly??"";$("s-cash").value=st.cash_in_bank??""}catch(e){if(e.message!=="signin")$("mbanner").innerHTML=`<div class="banner red">Could not load: ${E(e.message)}</div>`}}
+$("s-save").onclick=async()=>{$("s-err").textContent="";try{await api("/api/admin/money/settings",{budget_monthly:$("s-budget").value,cash_in_bank:$("s-cash").value});loadMoney()}catch(e){$("s-err").textContent=e.message}};
+let EXPS=[];
+async function loadSpend(){try{const d=await api("/api/admin/expenses");EXPS=d.expenses;
+ const od=EXPS.filter(x=>x.due_status==="overdue").length,so=EXPS.filter(x=>x.due_status==="soon").length;
+ $("sbanner").innerHTML=od?`<div class="banner red">${od} overdue bill(s).</div>`:so?`<div class="banner amber">${so} bill(s) due within 7 days.</div>`:"";
+ try{const m=await api("/api/admin/money/summary");if(m.budget_status==="over")$("sbanner").innerHTML+=`<div class="banner red">Over budget: ${rs(m.spending)} spent of ${rs(m.budget_monthly)} this month.</div>`;else if(m.budget_status==="will_exceed")$("sbanner").innerHTML+=`<div class="banner amber">Bills still due this month will take you over the ${rs(m.budget_monthly)} budget.</div>`}catch(e){}
+ const due=x=>x.due_status==="paused"?`<span class="pill unk">Paused</span>`:x.due_status==="paid"?`<span class="pill up">Paid</span>`:`<span class="pill ${x.due_status==="overdue"?"down":x.due_status==="soon"?"unk":"up"}">${d8(x.next_due)}</span> <span class="muted">${x.days_left<0?-x.days_left+" d late":x.days_left===0?"today":"in "+x.days_left+" d"}</span>`;
+ $("exps").innerHTML=EXPS.length?EXPS.map(x=>`<tr class="${x.active?"":"paused"}"><td><b>${E(x.name)}</b><div class="muted">${E(x.category)}${x.last_paid_on?" · last paid "+d8(x.last_paid_on):""}</div></td><td class="num">${rs(x.amount)}</td><td>${E(x.frequency)}</td><td>${due(x)}</td><td>${E(x.vendor||"—")}<div class="muted">${E(x.paid_from||"")}</div></td>
+  <td><div class="acts">${x.active&&x.next_due?`<button class="pri" data-pay="${x.id}">Mark paid</button>`:""}<button data-edit="${x.id}">Edit</button><button data-pause="${x.id}">${x.active?"Pause":"Resume"}</button></div></td></tr>`).join(""):`<tr><td colspan="6" class="muted">No expenses yet. Add hosting, domains, SIMs, API plans…</td></tr>`;
+ const by=id=>EXPS.find(x=>x.id==id);
+ document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{const x=by(b.dataset.pay);openForm("pay",{amount:x.amount,paid_on:new Date(Date.now()+330*60000).toISOString().slice(0,10)},`/api/admin/expenses/${x.id}/pay`,loadSpend,"Mark paid: "+x.name)});
+ document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openForm("expense",by(b.dataset.edit),null,loadSpend));
+ document.querySelectorAll("[data-pause]").forEach(b=>b.onclick=async()=>{const x=by(b.dataset.pause);await api("/api/admin/expenses/"+x.id,{active:x.active?0:1});loadSpend()});
+ $("pays").innerHTML=d.payments.length?d.payments.map(p=>`<tr><td>${d8(p.paid_on)}</td><td>${E(p.name)}</td><td>${E(p.category)}</td><td class="num">${rs(p.amount)}</td><td>${E(p.reference||"")}</td></tr>`).join(""):`<tr><td colspan="5" class="muted">No payments logged yet.</td></tr>`}
+ catch(e){if(e.message!=="signin")$("sbanner").innerHTML=`<div class="banner red">Could not load: ${E(e.message)}</div>`}}
+$("add-exp").onclick=()=>openForm("expense",{category:"hosting",frequency:"monthly"},null,loadSpend);
+function showMsg(title,html){$("dform").innerHTML=`<h3 style="margin:0 0 8px">${E(title)}</h3>${html}<div class="acts"><button type="button" id="fcancel">Close</button></div>`;$("fcancel").onclick=()=>$("dlg").close();$("dform").onsubmit=e=>e.preventDefault();$("dlg").showModal()}
+$("dig-prev").onclick=async()=>{try{const d=await api("/api/admin/money/digest",{});showMsg("Today's reminder",d.text?`<pre class="msg">${E(d.text)}</pre>`:`<p class="muted">Nothing due in the next 7 days. No message would be sent.</p>`)}catch(e){alert(e.message)}};
+$("dig-send").onclick=async()=>{try{const d=await api("/api/admin/money/digest",{send:true});showMsg("Reminder",d.text?(d.sent?"<p>Sent to Telegram.</p>":"<p class='err'>Telegram did not accept it.</p>"):"<p class='muted'>Nothing due, nothing sent.</p>")}catch(e){alert(e.message)}};
+let INCS=[];
+async function loadInc(){try{const mo=$("imonth").value;const d=await api("/api/admin/income"+(mo?"?month="+mo:""));INCS=d.income;const t=d.totals;
+ $("itot").textContent=`${mo?"This month":"Latest 500"}: ${t.entries} entr${t.entries===1?"y":"ies"} · ${rs(t.amount)} + ${rs(t.gst_amount)} GST = ${rs(t.total)}`;
+ $("incs").innerHTML=INCS.length?INCS.map(r=>`<tr><td>${d8(r.date)}</td><td><b>${E(r.source)}</b>${r.shop_id?`<div class="muted">${E(r.shop_id)}</div>`:""}</td><td>${E(r.plan||"—")}${r.period_from?`<div class="muted">${d8(r.period_from)} → ${d8(r.period_to)}</div>`:""}</td><td class="num">${rs(r.amount)}</td><td class="num">${rs(r.gst_amount)}</td><td>${E(r.mode)}</td><td>${E(r.invoice_no||"")}</td>
+  <td><div class="acts"><button data-iedit="${r.id}">Edit</button><button data-idel="${r.id}">Delete</button></div></td></tr>`).join(""):`<tr><td colspan="8" class="muted">No income entries${mo?" this month":""}.</td></tr>`;
+ const by=id=>INCS.find(x=>x.id==id);
+ document.querySelectorAll("[data-iedit]").forEach(b=>b.onclick=()=>openForm("income",by(b.dataset.iedit),null,loadInc));
+ document.querySelectorAll("[data-idel]").forEach(b=>b.onclick=async()=>{const r=by(b.dataset.idel);if(!confirm(`Delete ${r.source} ${rs(r.amount)} on ${d8(r.date)}?`))return;await api("/api/admin/income/"+r.id,null,"DELETE");loadInc()})}
+ catch(e){if(e.message!=="signin")$("itot").textContent="Could not load: "+e.message}}
+$("imonth").value=new Date(Date.now()+330*60000).toISOString().slice(0,7);$("imonth").onchange=loadInc;$("iall").onclick=()=>{$("imonth").value="";loadInc()};
+$("add-inc").onclick=()=>openForm("income",{date:new Date(Date.now()+330*60000).toISOString().slice(0,10),mode:"upi"},null,loadInc);
+let KEYS=[];
+async function loadKeys(){try{const d=await api("/api/admin/integrations");KEYS=d.integrations;
+ const ren=x=>!x.renewal_date?"—":`<span class="pill ${x.days_to_renewal<0?"down":x.days_to_renewal<=7?"unk":"up"}">${d8(x.renewal_date)}</span>`;
+ $("keys").innerHTML=KEYS.length?KEYS.map(x=>`<tr class="${x.status==="paused"||x.status==="cancelled"?"paused":""}"><td><b>${E(x.name)}</b><div class="muted">${E(x.provider||"")}</div></td><td>${E(x.purpose||"—")}<div class="muted">${E(x.app||"")}</div></td><td><code>${E(x.secret_location||"—")}</code></td><td>${E(x.owner||"—")}</td><td class="num">${rs(x.monthly_cost)}</td><td>${ren(x)}</td><td>${E(x.status)}</td>
+  <td><div class="acts"><button data-kedit="${x.id}">Edit</button></div></td></tr>`).join(""):`<tr><td colspan="8" class="muted">Nothing registered yet.</td></tr>`;
+ document.querySelectorAll("[data-kedit]").forEach(b=>b.onclick=()=>openForm("integration",KEYS.find(x=>x.id==b.dataset.kedit),null,loadKeys))}
+ catch(e){if(e.message!=="signin")$("keys").innerHTML=`<tr><td colspan="8" class="err">Could not load: ${E(e.message)}</td></tr>`}}
+$("add-key").onclick=()=>openForm("integration",{status:"active"},null,loadKeys);
+
+if(TOK){show(true);tab((location.hash||"").slice(1)||"mon")}else show(false);
+setInterval(()=>{if(TOK&&!document.hidden&&TAB==="mon")load()},60000);
+</script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+client,shop_type,app,plan,price_inr,billing_cycle,start_date,next_due_date,last_paid_date,payment_mode,contact_name,channel,notes
+Example Cafe,cafe,One Node POS,Basic,999,monthly,2026-11-01,2026-12-01,2026-11-01,UPI,Owner name,WhatsApp,Made-up sample row - delete in the real file

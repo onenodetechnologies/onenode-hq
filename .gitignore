@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+.dev.vars
+
+# AI staff working files (client data, money) - see docs/staff/README.md
+staff-desk/*
+!staff-desk/README.md

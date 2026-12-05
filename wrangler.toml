@@ -1,0 +1,20 @@
+name = "onenode-hq"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+keep_vars = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# HQ's own database. Nothing in the apps depends on it.
+[[d1_databases]]
+binding = "DB"
+database_name = "onenode_hq"
+database_id = "470f24e3-db0b-4b93-963d-14bd4492e341"
+migrations_dir = "migrations"
+
+# One trigger (free plan allows 5): uptime every 5 min, metrics on the hour, daily roll-up at 00:05 IST.
+[triggers]
+crons = ["*/5 * * * *"]

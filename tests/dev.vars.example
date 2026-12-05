@@ -1,0 +1,3 @@
+ADMIN_PASSWORD=hq-test-pw
+HEALTH_TOKEN_GOOD=test-token
+APPS_JSON=[{"id":"good","name":"Good app","url":"http://127.0.0.1:8791","token":"HEALTH_TOKEN_GOOD","host":"Test"},{"id":"bad","name":"Bad app","url":"http://127.0.0.1:8792","token":"HEALTH_TOKEN_BAD","host":"Test"}]
